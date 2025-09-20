@@ -1,0 +1,30 @@
+import { FastifyReply, FastifyRequest } from "fastify";
+import createTransactionSchema from "../../schemas/transaction.schema";
+import { ca } from "zod/v4/locales";
+
+const createTransaction = async (request:FastifyRequest, reply:FastifyReply):Promise<void> => {
+    const userId = "FRf%$#@";
+
+    if(!userId){
+        reply.status(401).send({error: "Usuario nao autenticado"});
+        return;
+}
+
+const result = createTransactionSchema.safeParse(request.body);
+
+if(!result.success){
+    reply.status(400).send({error: "Dados invalidos", details: result.error.issues});
+    return;
+}
+const transaction = result.data;
+
+try{
+
+    const category= await prisma.category.findFirst({
+        where: {
+            id:tr
+}catch(error){}
+
+};
+
+export default createTransaction;

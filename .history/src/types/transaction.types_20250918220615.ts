@@ -1,0 +1,14 @@
+import type { Transaction, TransactionType } from "@prisma/client";
+
+export interface TransactionFilter  {
+ userId: string,
+ date?: {
+    userId: string;
+    gte: Date;
+    lte: Date;
+    },
+    type?: TransactionType;
+    categoryId?: string;
+}
+
+export interface TransactionSumary

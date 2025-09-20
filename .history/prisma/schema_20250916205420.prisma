@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionType{
+  expense
+  income
+}
+
+model Category{
+   id           String    @id @default(auto()) @map("_id") @db.ObjectId
+}
+
+model Transaction{
+    id           String    @id @default(auto()) @map("_id") @db.ObjectId
+    description  String
+    amount       Float
+    date         DateTime
+    type         TransactionType
+    userId       String
+    createdAt   DateTime @default(now())
+    updatedAt  DateTime   @updatedAt
+}
+
+// Relacionamento
+

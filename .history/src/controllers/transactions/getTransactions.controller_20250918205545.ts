@@ -1,0 +1,17 @@
+import { promises } from "dns";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { getTransactionsQuery } from "../../schemas/transaction.schema";
+
+export const getTransactions = async (
+    request:FastifyRequest<{Querystring: getTransactionsQuery}>, 
+    repl:FastifyReply
+):Promise<void> =>{
+
+     const userId = "FRf%$#@";
+
+    if (!userId) {
+        reply.status(401).send({ error: "Usuário não autenticado" });
+        return;
+    }
+    const { month, year, type ,CategoryId } = request.query;
+};

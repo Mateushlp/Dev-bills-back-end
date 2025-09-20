@@ -1,0 +1,10 @@
+import { fastify, type FastifyInstance } from "fastify";
+import createTransaction from "../controllers/transactions/createTransaction.controller.js";
+
+const transactionRoutes = async (fastify: FastifyInstance) => {
+  fastify.post("/", createTransaction);
+};
+
+fastify.route({})
+
+export default transactionRoutes;
