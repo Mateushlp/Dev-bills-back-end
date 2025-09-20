@@ -23,7 +23,7 @@ export const deleteTransaction = async (
     }
 
     await prisma.transaction.delete({ where: { id } });
-    reply.status(204).send();
+    reply.status(200).send({ message: "Transação deletada com sucesso" });
   } catch (error) {
     request.log.error({ message: "Erro ao deletar transação", error });
     reply.status(500).send({ error: "Erro interno do servidor" });
