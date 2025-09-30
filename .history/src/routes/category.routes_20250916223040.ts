@@ -1,5 +1,0 @@
-
-
-
-const categoryRoutes = async (fastify) => {
-    

@@ -1,3 +1,0 @@
-CategorySummary {
-}
-e

@@ -1,9 +1,0 @@
-import dotenv from 'dotenv';
-import{z}  from 'zod';
-
-dotenv.config();
-
-const envSchema = z.object({
-    PORT: z.string().transform(Number).default("3001"),
-    DATABASE_URL: z.string().min(5, )
-});
