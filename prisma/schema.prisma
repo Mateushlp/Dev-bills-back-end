@@ -7,39 +7,37 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum TransactionType{
+enum TransactionType {
   expense
   income
 }
 
-model Category{
-   id           String    @id @default(auto()) @map("_id") @db.ObjectId
-   name         String
-   color        String
-   type         TransactionType
-   createdAt   DateTime @default(now())
-   updatedAt  DateTime   @updatedAt
+model Category {
+  id           String        @id @map("_id") @db.ObjectId
+  name         String
+  color        String
+  type         TransactionType
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
-   transaction Transaction[]
+  transaction  Transaction[]
 
-   @@unique([name, type])
+  @@unique([name, type])
 }
 
-model Transaction{
-    id           String    @id @default(auto()) @map("_id") @db.ObjectId
-    description  String
-    amount       Float
-    date         DateTime
-    type         TransactionType
-    userId       String
-    createdAt   DateTime @default(now())
-    updatedAt  DateTime   @updatedAt
+model Transaction {
+  id           String        @id @map("_id") @db.ObjectId
+  description  String
+  amount       Float
+  date         DateTime
+  type         TransactionType
+  userId       String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
-// Relacionamento
+  Category     Category?     @relation(fields: [categoryId], references: [id])
+  categoryId   String?       @db.ObjectId
 
-Category Category? @relation(fields: [categoryId], references:[id])
-categoryId String? @db.ObjectId
-
-@@index([userId, date])
-@@index([userId, date, categoryId])
+  @@index([userId, date])
+  @@index([userId, date, categoryId])
 }

@@ -3,5 +3,5 @@ export interface CategorySummary {
   categoryName: string;
   categoryColor: string;
   amount: number;
-  percentage: number;
+  porcentage: number;
 }

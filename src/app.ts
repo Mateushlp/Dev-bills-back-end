@@ -1,29 +1,20 @@
+import cors from "@fastify/cors";
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import { routes } from "./routes/index.js";
-import { env } from "./config/env.js";
+import { env } from "./config/env";
+import routes from "./routes";
 
 const app: FastifyInstance = Fastify({
-  logger: {
-    level: env.NODE_ENV === "dev" ? "info" : "error",
-  }
+	logger: {
+		level: env.NODE_ENV === "dev" ? "info" : "error",
+	},
 });
 
-// ⚡ garante que JSON seja parseado corretamente
-app.addContentTypeParser(
-  "application/json",
-  { parseAs: "string" },
-  (req, body, done) => {
-    try {
-      const jsonString = typeof body === "string" ? body : body.toString();
-      done(null, JSON.parse(jsonString));
-    } catch (err) {
-      done(err instanceof Error ? err : new Error(String(err)), undefined);
-    }
-  }
-);
+app.register(cors, {
+	methods: ["GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"],
+	origin: true,
+});
 
-// registra todas as rotas com prefixo /api
 app.register(routes, { prefix: "/api" });
 
 export default app;

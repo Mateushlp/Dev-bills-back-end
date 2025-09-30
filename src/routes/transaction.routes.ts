@@ -1,44 +1,89 @@
-import { FastifyInstance, FastifyRequest } from "fastify";
-import createTransaction from "../controllers/transactions/createTransaction.controller.js";
-import { getTransactions } from "../controllers/transactions/getTransactions.controller.js";
-import { getTransactionsSummary } from "../controllers/transactions/getTransactionsSummary.controller.js";
-import { deleteTransaction } from "../controllers/transactions/deleteTransaction.controller.js";
-import { deleteTransactionSchema, getTransactionsSchema } from "../schemas/transaction.schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-import { z } from "zod";
-
-// tipagem do query a partir do schema
-export type GetTransactionsQuery = z.infer<typeof getTransactionsSchema>;
+import type { FastifyInstance } from "fastify";
+import createTransaction from "../controllers/transactions/createTransaction.controller";
+import { deleteTransaction } from "../controllers/transactions/deleteTransaction.controller";
+import { getTransactionsSummary } from "../controllers/transactions/getTransactionsSummary.controller";
+import { getTransactions } from "../controllers/transactions/getTransactions.controller";
+import { getHistoricalTransactions } from "../controllers/transactions/getHistoricalTransaction.controller";
+import { authMiddleware } from "../middlewares/auth.middlewares";
 
 const transactionRoutes = async (fastify: FastifyInstance) => {
-  fastify.post("/", createTransaction);
+  fastify.addHook("preHandler", authMiddleware);
 
-  fastify.route({
-    method: "GET",
-    url: "/",
-    handler: async (
-      request: FastifyRequest<{ Querystring: GetTransactionsQuery }>,
-      reply
-    ) => {
-      const parseResult = getTransactionsSchema.safeParse(request.query);
-
-      if (!parseResult.success) {
-        return reply.status(400).send({
-          error: "Validation error",
-          details: parseResult.error,
-        });
-      }
-
-      return getTransactions(request, reply);
+  // Criar transação
+ fastify.route({
+  method: "POST",
+  url: "/",
+  schema: {
+    body: {
+      type: "object",
+      properties: {
+        description: { type: "string" },
+        amount: { type: "number" },
+        date: { type: "string" },
+        categoryId: { type: "string" },
+        type: { type: "string", enum: ["income", "expense"] },
+      },
+      required: ["description", "amount", "date", "categoryId", "type"],
+      additionalProperties: false,
     },
-  });
+  },
+  handler: createTransaction,
+});
 
+  // Buscar transações
+ fastify.route({
+  method: "GET",
+  url: "/",
+  schema: {
+    querystring: {
+      type: "object",
+      properties: {
+        month: { type: "string" },
+        year: { type: "string" },
+        type: { type: "string", enum: ["income", "expense"] },
+        categoryId: { type: "string" },
+      },
+      additionalProperties: false, // evita campos extras
+    },
+  },
+  handler: getTransactions,
+});
+  // Resumo de transações
   fastify.route({
     method: "GET",
     url: "/summary",
+    schema: {
+      querystring: {
+        type: "object",
+        properties: {
+          month: { type: "string" },
+          year: { type: "string" },
+        },
+        required: ["month", "year"],
+      },
+    },
     handler: getTransactionsSummary,
   });
 
+  // Histórico de transações
+  fastify.route({
+    method: "GET",
+    url: "/historical",
+    schema: {
+      querystring: {
+        type: "object",
+        properties: {
+          month: { type: "string" },
+          year: { type: "string" },
+          months: { type: "string" },
+        },
+        required: ["month", "year"],
+      },
+    },
+    handler: getHistoricalTransactions,
+  });
+
+  // Deletar transação
   fastify.route({
     method: "DELETE",
     url: "/:id",
@@ -46,13 +91,13 @@ const transactionRoutes = async (fastify: FastifyInstance) => {
       params: {
         type: "object",
         properties: {
-          id: { type: "string" }, // garante que o :id é string
+          id: { type: "string" },
         },
         required: ["id"],
       },
     },
     handler: deleteTransaction,
-  });
+  });  
 };
 
 export default transactionRoutes;

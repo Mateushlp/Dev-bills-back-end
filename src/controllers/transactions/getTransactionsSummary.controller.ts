@@ -1,75 +1,94 @@
-import type { FastifyReply, FastifyRequest } from "fastify";
-import type { getTransactionsSummaryQuery } from "../../schemas/transaction.schema";
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import prisma from "../../config/prisma";
+import type { GetTransactionsQuery } from "../../schemas/transaction.schema";
+import type { TransactionFilter } from "../../types/transaction.types";
 import { TransactionType } from "@prisma/client";
-import { TransactionSummary } from "../../types/transaction.types";
-import { CategorySummary } from "../../types/category.types";
+
+dayjs.extend(utc);
 
 export const getTransactionsSummary = async (
-  request: FastifyRequest<{ Querystring: getTransactionsSummaryQuery }>,
+  request: FastifyRequest<{ Querystring: GetTransactionsQuery }>,
   reply: FastifyReply
 ): Promise<void> => {
-  const userId = "FRf%$#@";
+  const userId = request.userId;
 
   if (!userId) {
     reply.status(401).send({ error: "Usuário não autenticado" });
     return;
   }
 
-  const { month, year } = request.query;
+  const { month, year, type, categoryId } = request.query;
+  const filters: TransactionFilter = { userId };
 
-  if (!month || !year) {
-    reply.status(400).send({ error: "Mês e ano são obrigatórios" });
-    return;
+  if (month && year) {
+    const startDate = dayjs.utc(`${year}-${month}-01`).startOf("month").toDate();
+    const endDate = dayjs.utc(startDate).endOf("month").toDate();
+    filters.date = { gte: startDate, lte: endDate };
   }
 
-  const startDate = dayjs(`${year}-${month}-01`).startOf("month").toDate();
-  const endDate = dayjs(startDate).endOf("month").toDate();
+  if (type) filters.type = type;
+  if (categoryId) filters.categoryId = categoryId;
 
   try {
     const transactions = await prisma.transaction.findMany({
-      where: { userId, date: { gte: startDate, lte: endDate } },
-      include: { Category: true },
+      where: filters,
+      include: {
+        Category: {
+          select: { name: true, color: true, type: true },
+        },
+      },
     });
 
-    let totalExpenses = 0;
-    let totalIncome = 0;
-    const groupedExpenses = new Map<string, CategorySummary>();
+    // Calcula totais
+    const totalIncomes = transactions
+      .filter((t) => t.type === TransactionType.income)
+      .reduce((acc, t) => acc + (t.amount ?? 0), 0);
 
-    for (const transaction of transactions) {
-      if (transaction.type === TransactionType.expense) {
-        const categoryId = transaction.categoryId ?? "";
-        const existing = groupedExpenses.get(categoryId) ?? {
-          categoryId,
-          categoryName: transaction.Category?.name ?? "",
-          categoryColor: transaction.Category?.color ?? "",
-          amount: 0,
-          percentage: 0,
-        };
-        existing.amount += transaction.amount;
-        groupedExpenses.set(categoryId, existing);
-        totalExpenses += transaction.amount;
-      } else {
-        totalIncome += transaction.amount;
-      }
-    }
+    const totalExpenses = transactions
+      .filter((t) => t.type === TransactionType.expense)
+      .reduce((acc, t) => acc + (t.amount ?? 0), 0);
 
-    const summary: TransactionSummary = {
+    const balance = totalIncomes - totalExpenses;
+
+    // Agrupa despesas por categoria
+    const expenseCategoryMap: Record<
+      string,
+      { categoryName: string; amount: number; categoryColor: string }
+    > = {};
+
+    transactions
+      .filter(
+        (t) =>
+          t.type === TransactionType.expense &&
+          t.Category !== null &&
+          t.categoryId !== null
+      )
+      .forEach((t) => {
+        const key = t.categoryId!;
+        if (!expenseCategoryMap[key]) {
+          expenseCategoryMap[key] = {
+            categoryName: t.Category!.name,
+            categoryColor: t.Category!.color ?? "#8884d8",
+            amount: 0,
+          };
+        }
+        expenseCategoryMap[key].amount += t.amount ?? 0;
+      });
+
+    const expenseCategory = Object.values(expenseCategoryMap);
+
+    reply.send({
+      totalIncomes,
       totalExpenses,
-      totalIncomes: totalIncome,
-      balance: Number((totalIncome - totalExpenses).toFixed(2)),
-      expensesByCategory: Array.from(groupedExpenses.values())
-        .map((entry) => ({
-          ...entry,
-          percentage: Number.parseFloat(((entry.amount / totalExpenses) * 100).toFixed(2)),
-        }))
-        .sort((a, b) => b.amount - a.amount),
-    };
-
-    reply.send(summary);
-  } catch (error) {
-    request.log.error(`Erro ao buscar transações: ${String(error)}`);
-    reply.status(500).send({ error: "Erro interno do servidor" });
+      balance,
+      expenseCategory,
+    });
+  } catch (err) {
+    request.log.error("Erro ao trazer resumo das transações");
+    reply.status(500).send({ error: "Erro do servidor" });
   }
 };
+
+export default getTransactionsSummary;

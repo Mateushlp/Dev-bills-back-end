@@ -1,21 +1,27 @@
-import app from "./app.js";
-import { env } from "./config/env.js";
-import { prismaConnect } from "./config/prisma.js";
-import { initializeGlobalCategories } from "./services/globalCategories.service.js";
 
-const  PORT  = env.PORT;
+import { env } from "./config/env";
+import app from "./app";
+import { prismaConnect } from "./config/prisma";
+import { initalizeGlobalCategory } from "./services/globalCategories.service";
+import initializeFirebaseAdmin from "./config/firebase";
+
+
+const PORT = env.PORT;
+
+initializeFirebaseAdmin();
 
 const startServer = async () => {
-  try {
-    await prismaConnect();
-    await initializeGlobalCategories();
+	try {
+		await prismaConnect();
 
-    await app.listen({ port: PORT }).then(() => {
-      console.log(`Servidor rodando na porta ${PORT}`);
-    });
-  } catch (err) {
-    console.error(err);
-  }
+		await initalizeGlobalCategory();
+
+		await app.listen({ port: PORT }).then(() => {
+			console.log(`Servidor rodando na porta ${PORT}`);
+		});
+	} catch (err) {
+		console.error(err);
+	}
 };
 
 startServer();
