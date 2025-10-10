@@ -1,5 +1,19 @@
-node_modules
-# Keep environment variables out of version control
-.env
+# Node
+node_modules/
+dist/
+build/
 
-/generated/prisma
+# Env
+.env
+.env.* 
+.env.local
+
+# Firebase / Credenciais
+src/config/serviceAccountKey.json
+src/config/*.json
+.history/
+
+# Logs & OS
+*.log
+.DS_Store
+
